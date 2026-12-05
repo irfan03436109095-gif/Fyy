@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="hangxian-picks" data-hx-version="1.1.13">
+<html lang="zh-CN" data-theme="hangxian-picks" data-hx-version="1.1.14">
+
+
 
 
 
@@ -20,11 +22,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>curl 报错 28 怎样排查？把连接超时与总等待时间分开｜风悠悠</title>
-<meta name="description" content="curl 28 超时如何排查？区分 DNS 与握手所在的连接阶段和整次传输时间，设置有限等待，记录真实错误并只改变一个条件。">
+<meta name="description" content="curl 报错 28 说明超时条件被触发，不直接指出失败的是 DNS、握手还是正文传输。区分连接阶段限制与整次传输的总时长，按示例使用有限等待的公开小页面，记录真实错误、HTTP 状态、接收字节和总耗时。已有部分响应时继续查看传输等待，一次只改变一个条件；以退出状态和预期正文是否完整共同验收，不用无限重试代替定位。">
 <meta name="keywords" content="机场推荐,curl报错28,连接超时,客户端排障">
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://www.fengyy.org/posts/curl-exit-28-timeout-phases/">
 <meta property="og:title" content="curl 报错 28 怎样排查？把连接超时与总等待时间分开｜风悠悠">
-<meta property="og:description" content="curl 28 超时如何排查？区分 DNS 与握手所在的连接阶段和整次传输时间，设置有限等待，记录真实错误并只改变一个条件。">
+<meta property="og:description" content="curl 报错 28 说明超时条件被触发，不直接指出失败的是 DNS、握手还是正文传输。区分连接阶段限制与整次传输的总时长，按示例使用有限等待的公开小页面，记录真实错误、HTTP 状态、接收字节和总耗时。已有部分响应时继续查看传输等待，一次只改变一个条件；以退出状态和预期正文是否完整共同验收，不用无限重试代替定位。">
 <meta property="og:url" content="https://www.fengyy.org/posts/curl-exit-28-timeout-phases/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="风悠悠优质机场">
@@ -32,10 +34,10 @@
 <meta property="og:image" content="https://www.fengyy.org/assets/media/0aaa4052-c6d3-4ef3-8dd9-379c17d9d82f.png"><meta property="og:image:alt" content="风悠悠优质机场">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="curl 报错 28 怎样排查？把连接超时与总等待时间分开｜风悠悠">
-<meta name="twitter:description" content="curl 28 超时如何排查？区分 DNS 与握手所在的连接阶段和整次传输时间，设置有限等待，记录真实错误并只改变一个条件。">
+<meta name="twitter:description" content="curl 报错 28 说明超时条件被触发，不直接指出失败的是 DNS、握手还是正文传输。区分连接阶段限制与整次传输的总时长，按示例使用有限等待的公开小页面，记录真实错误、HTTP 状态、接收字节和总耗时。已有部分响应时继续查看传输等待，一次只改变一个条件；以退出状态和预期正文是否完整共同验收，不用无限重试代替定位。">
 <meta name="twitter:image" content="https://www.fengyy.org/assets/media/0aaa4052-c6d3-4ef3-8dd9-379c17d9d82f.png">
-<meta name="author" content="风"><meta property="article:published_time" content="2026-10-10T09:18:54&#43;08:00"><meta property="article:modified_time" content="2026-10-16T11:52:58&#43;08:00"><meta property="article:tag" content="curl"><meta property="article:tag" content="代理配置"><meta property="article:tag" content="故障排查">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/#article","@type":"BlogPosting","author":{"@type":"Person","name":"风"},"dateModified":"2026-10-16T11:52:58+08:00","datePublished":"2026-10-10T09:18:54+08:00","description":"curl 28 超时如何排查？区分 DNS 与握手所在的连接阶段和整次传输时间，设置有限等待，记录真实错误并只改变一个条件。","headline":"curl 报错 28 怎样排查？把连接超时与总等待时间分开","inLanguage":"zh-CN","mainEntityOfPage":{"@id":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/","@type":"WebPage"},"url":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.fengyy.org/","name":"风悠悠优质机场","position":1},{"@type":"ListItem","item":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/","name":"curl 报错 28 怎样排查？把连接超时与总等待时间分开","position":2}]}]}</script>
+<meta name="author" content="风"><meta property="article:published_time" content="2026-10-10T09:18:54&#43;08:00"><meta property="article:modified_time" content="2026-12-05T19:59:55&#43;08:00"><meta property="article:tag" content="curl"><meta property="article:tag" content="代理配置"><meta property="article:tag" content="故障排查">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/#article","@type":"BlogPosting","author":{"@type":"Person","name":"风"},"dateModified":"2026-12-05T19:59:55+08:00","datePublished":"2026-10-10T09:18:54+08:00","description":"curl 报错 28 说明超时条件被触发，不直接指出失败的是 DNS、握手还是正文传输。区分连接阶段限制与整次传输的总时长，按示例使用有限等待的公开小页面，记录真实错误、HTTP 状态、接收字节和总耗时。已有部分响应时继续查看传输等待，一次只改变一个条件；以退出状态和预期正文是否完整共同验收，不用无限重试代替定位。","headline":"curl 报错 28 怎样排查？把连接超时与总等待时间分开","inLanguage":"zh-CN","mainEntityOfPage":{"@id":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/","@type":"WebPage"},"url":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.fengyy.org/","name":"风悠悠优质机场","position":1},{"@type":"ListItem","item":"https://www.fengyy.org/posts/curl-exit-28-timeout-phases/","name":"curl 报错 28 怎样排查？把连接超时与总等待时间分开","position":2}]}]}</script>
 
 <script>(()=>{let mode='system';try{const saved=localStorage.getItem('reader-theme');if(['system','light','dark'].includes(saved))mode=saved}catch{}const root=document.documentElement;root.dataset.colorMode=mode;root.classList.toggle('dark',mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))})();</script>
 
